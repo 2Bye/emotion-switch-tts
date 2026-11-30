@@ -255,3 +255,23 @@ Never counted: p1 angry → sad (edge_split, early_change, edge_split); p2 angry
 | other seed, other hardware | homework 2, seed 44 | again, seed 42 | 37/48 |
 | other seed, other hardware | homework 2, seed 44 | again, seed 45 | 29/48 |
 | other seed, other hardware | homework 2, seed 44 | again, seed 46 | 37/48 |
+
+## Listening by the author
+
+| clips | listened to | switch heard | of them faint | placed near the middle of the clip | placed later | noise or artifacts heard | repeated text heard |
+|---|---|---|---|---|---|---|---|
+| chosen system, counted by the detector | 6 | 6/6 | 0 | 5 | 1 | 0/6 | — |
+| chosen system, missed: edge_split | 4 | 4/4 | 0 | 4 | 0 | 0/4 | — |
+| chosen system, missed: early_change | 2 | 2/2 | 0 | 2 | 0 | 0/2 | — |
+| chosen system, missed: late_change | 3 | 3/3 | 0 | 3 | 0 | 0/3 | — |
+| chosen system, missed: invalid | 2 | 2/2 | 0 | 2 | 0 | 0/2 | 2/2 |
+| stitch, missed by the detector | 2 | 2/2 | 1 | 1 | 0 | 0/2 | — |
+| no switch commanded | 5 | 1/5 | 1 | 1 | 0 | 0/5 | — |
+
+## Listening, pairs
+
+| pair | switch | phrase | seed | level after the switch beyond the no-switch clip, judge | second sentence stronger by ear in |
+|---|---|---|---|---|---|
+| P1 | sad → happy | p5 | 44 | 0.163 | the clip with the switch |
+| P2 | sad → angry | p5 | 43 | 0.171 | the clip with the switch |
+| P3 | sad → angry | p9 | 44 | 0.001 | the clip with the switch |

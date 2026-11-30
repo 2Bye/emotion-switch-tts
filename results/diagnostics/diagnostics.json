@@ -1787,6 +1787,107 @@
       }
     }
   ],
+  "listening": {
+    "n": 24,
+    "groups": [
+      {
+        "group": "detected",
+        "n": 6,
+        "heard": 6,
+        "slight": 0,
+        "near_middle": 5,
+        "later": 1,
+        "artifacts": 0,
+        "repeat": 0
+      },
+      {
+        "group": "edge_split",
+        "n": 4,
+        "heard": 4,
+        "slight": 0,
+        "near_middle": 4,
+        "later": 0,
+        "artifacts": 0,
+        "repeat": 0
+      },
+      {
+        "group": "early_change",
+        "n": 2,
+        "heard": 2,
+        "slight": 0,
+        "near_middle": 2,
+        "later": 0,
+        "artifacts": 0,
+        "repeat": 0
+      },
+      {
+        "group": "late_change",
+        "n": 3,
+        "heard": 3,
+        "slight": 0,
+        "near_middle": 3,
+        "later": 0,
+        "artifacts": 0,
+        "repeat": 0
+      },
+      {
+        "group": "invalid",
+        "n": 2,
+        "heard": 2,
+        "slight": 0,
+        "near_middle": 2,
+        "later": 0,
+        "artifacts": 0,
+        "repeat": 2
+      },
+      {
+        "group": "stitch_missed",
+        "n": 2,
+        "heard": 2,
+        "slight": 1,
+        "near_middle": 1,
+        "later": 0,
+        "artifacts": 0,
+        "repeat": 0
+      },
+      {
+        "group": "no_switch",
+        "n": 5,
+        "heard": 1,
+        "slight": 1,
+        "near_middle": 1,
+        "later": 0,
+        "artifacts": 0,
+        "repeat": 0
+      }
+    ],
+    "pairs": [
+      {
+        "pair": "P1",
+        "switch": "sad → happy",
+        "phrase_id": "p5",
+        "seed": 44,
+        "beyond_plain": 0.1629,
+        "stronger_with_switch": true
+      },
+      {
+        "pair": "P2",
+        "switch": "sad → angry",
+        "phrase_id": "p5",
+        "seed": 43,
+        "beyond_plain": 0.1714,
+        "stronger_with_switch": true
+      },
+      {
+        "pair": "P3",
+        "switch": "sad → angry",
+        "phrase_id": "p9",
+        "seed": 44,
+        "beyond_plain": 0.0007,
+        "stronger_with_switch": true
+      }
+    ]
+  },
   "direction_by_seconds_after": {
     "rows": [
       "down",

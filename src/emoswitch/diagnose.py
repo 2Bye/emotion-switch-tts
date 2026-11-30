@@ -3,7 +3,8 @@
     python -m emoswitch.diagnose --config configs/diagnostics.yaml
 
 Reads the scored rows of the source experiment (config `source`, with the baseline experiment's rows of
-the same sets) and the rows of the noisy clips (results/<name>/noise/, written by emoswitch.perturb).
+the same sets), the rows of the noisy clips (results/<name>/noise/, written by emoswitch.perturb) and
+the answers of the listening (config `listening.answers`, the set is drawn by emoswitch.listening).
 Writes into results/<name>/: clips.csv (one line per clip of the chosen system with the type of its
 miss), slices.csv, noise.csv, resample.csv, diagnostics.json, diagnostics.md (tables) and figures.
 No models are loaded and nothing is tuned: every decision is the frozen detector's.
@@ -26,6 +27,7 @@ from emoswitch import detect, stats  # noqa: E402
 from emoswitch.config import ROOT, load_config, set_role  # noqa: E402
 from emoswitch.evaluate import add_derived, primary_step, read_jsonl  # noqa: E402
 from emoswitch.experiments import COLOR, _axes, load_rows, set_name, write_csv  # noqa: E402
+from emoswitch.listening import read_csv  # noqa: E402
 from emoswitch.report import AXIS, INK, INK2, SURFACE, ci, fmt, frac, table  # noqa: E402
 
 # A miss with a step of the right size and sign is one of the first four; the rest are the detector's outcomes.
@@ -36,6 +38,10 @@ TYPE_COLOR = {"detected": "#3f9b6c", "edge_split": "#b8a46a", "early_change": "#
               "other": "#898781", "flat": "#c9c7c0", "wrong_sign": "#a23b3b", "invalid": "#3a3936",
               "no_step": "#6d6c68", "no_changepoint": "#6d6c68"}  # fmt: skip
 DIRECTION = {1: "up", -1: "down"}
+LISTENED = {"detected": "chosen system, counted by the detector", "edge_split": "chosen system, missed: edge_split",
+            "early_change": "chosen system, missed: early_change", "late_change": "chosen system, missed: late_change",
+            "invalid": "chosen system, missed: invalid", "stitch_missed": "stitch, missed by the detector",
+            "no_switch": "no switch commanded"}  # fmt: skip
 
 
 # ── one clip ────────────────────────────────────────────────────────────────
@@ -632,6 +638,45 @@ def rerender_pairs(cfg: dict, out, rows: list[dict]) -> list[dict]:
 # ── tables ──────────────────────────────────────────────────────────────────
 
 
+def listened(cfg: dict, chosen: list[dict]) -> dict:
+    """The answers of the listener (config `listening.answers`) by what the clip is."""
+    answers = read_csv(ROOT / cfg["listening"]["answers"])
+    groups = []
+    for g in LISTENED:
+        a = [x for x in answers if x["group"] == g]
+        groups.append({"group": g, "n": len(a), "heard": sum(x["switch_heard"] != "no" for x in a),
+                       "slight": sum(x["switch_heard"] == "slight" for x in a),
+                       "near_middle": sum(x["where"] == "middle" for x in a),
+                       "later": sum(x["where"] == "late" for x in a),
+                       "artifacts": sum(x["artifacts"] != "no" for x in a),
+                       "repeat": sum(bool(x["repeat"]) for x in a)})  # fmt: skip
+    recs = {(r["run"], r["id"]): r for r in chosen}
+    pairs = []
+    for x in answers:
+        if x["shown"] == "pair" and x["group"] == "detected":
+            r = recs[(x["run"], x["id"])]
+            pairs.append({"pair": x["file"][:2], "switch": f"{r['emotion']} → {r['emotion2']}",
+                          "phrase_id": r["phrase_id"], "seed": r["seed"], "beyond_plain": r["beyond_plain"],
+                          "stronger_with_switch": x["stronger"] == "yes"})  # fmt: skip
+    return {"n": len(answers), "groups": groups, "pairs": pairs}
+
+
+def listened_table(heard: dict) -> str:
+    body = [[LISTENED[g["group"]], str(g["n"]), frac(g["heard"], g["n"]), str(g["slight"]), str(g["near_middle"]),
+             str(g["later"]), frac(g["artifacts"], g["n"]),
+             frac(g["repeat"], g["n"]) if g["group"] == "invalid" else "—"] for g in heard["groups"]]  # fmt: skip
+    return table(["clips", "listened to", "switch heard", "of them faint", "placed near the middle of the clip",
+                  "placed later", "noise or artifacts heard", "repeated text heard"], body)  # fmt: skip
+
+
+def listened_pair_table(heard: dict) -> str:
+    body = [[p["pair"], p["switch"], p["phrase_id"], str(p["seed"]), fmt(p["beyond_plain"]),
+             "the clip with the switch" if p["stronger_with_switch"] else "the clip without it"]
+            for p in heard["pairs"]]  # fmt: skip
+    return table(["pair", "switch", "phrase", "seed", "level after the switch beyond the no-switch clip, judge",
+                  "second sentence stronger by ear in"], body)  # fmt: skip
+
+
 def pair_table(pairs: list[dict]) -> str:
     order = ["same seed, other hardware", "other seed, same hardware", "other seed, other hardware"]
     body = [[p["kind"], p["a"], p["b"], frac(p["same"], p["n"])]
@@ -1080,6 +1125,7 @@ def main() -> None:
     pairs = rerender_pairs(cfg, out, rows)
     levels = noise_levels(cfg, out, rows)
     res = resample(rows, cfg)
+    heard = listened(cfg, chosen)
 
     write_csv(out / "clips.csv", chosen, CLIP_FIELDS)
     flat = [{**i, "ci_wilson": ci(i["ci_wilson"]), "types": json.dumps(i["types"], sort_keys=True)} for i in items]
@@ -1104,7 +1150,7 @@ def main() -> None:
               "calibration": known, "edge_sides": edges, "direction_by_seconds_before": by_before,
               "other_sets": elsewhere, "rerender": renders, "rerender_pairs": pairs,
               "boundary_readings": readings, "beyond": levels_after,
-              "invalid_by_anchor": inv, "seed_cells": cells, "slices": items,
+              "invalid_by_anchor": inv, "seed_cells": cells, "slices": items, "listening": heard,
               "direction_by_seconds_after": by_time, "noise": levels, "resample": res}  # fmt: skip
     (out / "diagnostics.json").write_text(json.dumps(record, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
@@ -1137,6 +1183,8 @@ def main() -> None:
         ("Cells by seeds", cell_table(cells)),
         ("Rendered again", rerender_table(renders, cfg) if renders else "Not rendered."),
         ("Decisions of two runs", pair_table(pairs) if pairs else "Not rendered."),
+        ("Listening by the author", listened_table(heard)),
+        ("Listening, pairs", listened_pair_table(heard)),
     ]
     text = "# Chosen system: diagnostics\n\nGenerated by `python -m emoswitch.diagnose`; do not edit by hand.\n"
     text += "".join(f"\n## {title}\n\n{body}\n" for title, body in sections)

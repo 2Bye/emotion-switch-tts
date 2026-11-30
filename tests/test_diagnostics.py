@@ -6,7 +6,7 @@ import json
 import numpy as np
 import pytest
 
-from emoswitch import diagnose, perturb
+from emoswitch import diagnose, listening, perturb
 from emoswitch.config import ROOT, load_config
 from emoswitch.evaluate import measure_fingerprint, read_jsonl
 from emoswitch.experiments import load_rows
@@ -130,6 +130,7 @@ def test_committed_diagnostics_are_what_the_rows_give():
         "resample": diagnose.resample(ROWS, CFG),
         "rerender": diagnose.rerender_records(CFG, RESULTS, ROWS),
         "rerender_pairs": diagnose.rerender_pairs(CFG, RESULTS, ROWS),
+        "listening": diagnose.listened(CFG, chosen),
     }
     for name, value in again.items():
         assert json.loads(json.dumps(value)) == COMMITTED[name], name
@@ -167,6 +168,14 @@ def test_the_clean_level_of_the_noise_check_is_the_result_of_homework_2():
     assert COMMITTED["groups"][CFG["analysis_set"]]["detected"] == ref["detected"]
     assert COMMITTED["resample"]["all"]["detected"] == ref["detected"]
     assert [lv["snr_db"] for lv in COMMITTED["noise"][1:]] == CFG["noise"]["snr_db"]
+
+
+def test_the_listening_answers_cover_the_set_the_config_draws():
+    answers = listening.read_csv(ROOT / CFG["listening"]["answers"])
+    assert [{k: a[k] for k in listening.KEY_FIELDS} for a in answers] == listening.select(CFG)
+    assert all((ROOT / "data" / "audio" / a["run"] / f"{a['id']}.flac").exists() for a in answers)
+    assert {a["switch_heard"] for a in answers} <= {"yes", "slight", "no"}
+    assert all((a["stronger"] != "") == (a["shown"] == "pair") for a in answers)
 
 
 def test_every_miss_has_one_type_and_every_example_is_a_released_clip():
@@ -225,3 +234,14 @@ def test_the_homework_3_report_tables_are_copies_and_its_headline_counts_are_the
     assert len(same) == 1 and len(here) == 6 and len(across) == 8 and all(p["n"] == 48 for p in pairs)
     assert f"у {same[0]} клипов из 48. Два разных сида на одном железе согласуются в {min(here)}–{max(here)}" in prose
     assert f"разные сиды на разном железе — в {min(across)}–{max(across)}" in prose
+    heard = {g["group"]: g for g in COMMITTED["listening"]["groups"]}
+    ours = [g for name, g in heard.items() if name not in ("stitch_missed", "no_switch")]
+    missed = [g for g in ours if g["group"] != "detected"]
+    assert all(g["heard"] == g["n"] for g in ours) and heard["invalid"]["repeat"] == heard["invalid"]["n"] == 2
+    assert f"прослушал {COMMITTED['listening']['n']} клипа" in prose
+    assert (
+        f"во всех {sum(g['n'] for g in ours)} клипах выбранной системы, включая {sum(g['n'] for g in missed)}" in prose
+    )
+    assert f"Из {heard['no_switch']['n']} клипов без смены в одном" in prose and heard["no_switch"]["heard"] == 1
+    assert heard["late_change"]["n"] == 3 and all(g["artifacts"] == 0 for g in heard.values())
+    assert all(p["stronger_with_switch"] for p in COMMITTED["listening"]["pairs"])

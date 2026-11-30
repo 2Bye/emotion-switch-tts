@@ -1207,6 +1207,7 @@ uv run python -m emoswitch.generate --set heldout --kind inline --seed 42 --dry-
 │   ├── diagnose.py                  ДЗ3: типы пропусков, срезы, устойчивость, таблицы и графики
 │   ├── perturb.py                   ДЗ3: шум в выложенных клипах и их повторное измерение
 │   ├── rerender.py                  ДЗ3: повторный рендер выбранной системы и его измерение
+│   ├── listening.py                 ДЗ3: слепой набор клипов для прослушивания
 │   └── eda.py                       таблицы по данным
 ├── scripts/
 │   ├── run_baseline.sh              оценка, отчёт и проверки одной командой
@@ -1223,6 +1224,7 @@ uv run python -m emoswitch.generate --set heldout --kind inline --seed 42 --dry-
 │   ├── manifest.jsonl               что оценивать
 │   ├── manifest_inpass.jsonl        то же для однопроходных систем ДЗ2
 │   ├── manifest_rerender.jsonl      то же для повторного рендера ДЗ3
+│   ├── listening_hw3.csv            ДЗ3: состав набора для прослушивания и ответы
 │   ├── steer/                       направления сдвига
 │   ├── audio/<run>/*.flac           выложенное аудио
 │   ├── manifest_dropped.jsonl, audio_dropped/   отброшенные условия (разведочные)
