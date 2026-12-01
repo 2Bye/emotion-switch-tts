@@ -245,3 +245,54 @@ def test_the_homework_3_report_tables_are_copies_and_its_headline_counts_are_the
     assert f"Из {heard['no_switch']['n']} клипов без смены в одном" in prose and heard["no_switch"]["heard"] == 1
     assert heard["late_change"]["n"] == 3 and all(g["artifacts"] == 0 for g in heard.values())
     assert all(p["stronger_with_switch"] for p in COMMITTED["listening"]["pairs"])
+
+
+def test_a_table_reference_with_a_directory_reads_that_results_directory():
+    import sys
+
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from sync_readme import section
+
+    assert section(RESULTS, "inpass/experiments.md", "Systems") == section(
+        ROOT / "results" / INPASS["name"], "experiments.md", "Systems"
+    )
+
+
+def test_the_final_report_tables_are_copies_and_its_headline_counts_are_the_committed_ones():
+    import sys
+
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from sync_readme import BLOCK, render
+
+    report = (ROOT / "REPORT.md").read_text(encoding="utf-8")
+    refs = {m["file"].split("/")[0] for m in BLOCK.finditer(report)}
+    assert refs == {"baseline", "inpass", "diagnostics"}  # every block names its results directory
+    assert render(report, RESULTS) == report
+    prose = " ".join(report.split())
+    experiments = json.loads((ROOT / "results" / INPASS["name"] / "experiments.json").read_text(encoding="utf-8"))
+    test = CFG["analysis_set"]
+    for e in experiments["experiments"]:
+        if e["set"] == test and e["seed"] is None:
+            head = f"{e['detected']} из {e['n']}"
+            assert (head if e["detected"] == 0 else f"{head} ({e['det']:.3f})") in prose, e["system"]
+    pair = (CFG["system"], "stitch", test)
+    vs_stitch = next(c for c in experiments["contrasts"] if (c["a"], c["b"], c["set"]) == pair)
+    assert f"{vs_stitch['difference']:+.3f}" in prose
+    swap_null = next(n for n in experiments["null"] if (n["condition"], n["set"]) == ("swap_null", test))
+    assert f"`swap_null` {swap_null['exceed']} из {swap_null['n']}" in prose
+    g = COMMITTED["groups"][test]
+    assert f"Из {g['n'] - g['detected']} пропусков" in prose
+    assert all(f"{n} `{t}`" in prose for t, n in g["types"].items())
+    for lv in COMMITTED["noise"][1:]:
+        assert f"{lv['detected']} из {lv['n']} ({lv['det']:.3f})" in prose, lv["snr_db"]
+    pooled = next(r for r in COMMITTED["rerender"] if r["source"].startswith("again") and "," in r["seeds"])
+    assert f"{pooled['detected']} из {pooled['n']} ({pooled['det']:.3f})" in prose
+    assert f"уровень дальше целевого ({pooled['beyond_over_threshold']} из {pooled['beyond_n']})" in prose
+    beyond = [b for b in COMMITTED["beyond"] if b["condition"] == CFG["system"]]
+    assert f"{sum(b['beyond_over_threshold'] for b in beyond)} из {sum(b['n'] for b in beyond)} годных" in prose
+    direction = {s["group"]: s for s in COMMITTED["slices"] if s["slice"] == "direction"}
+    assert all(f"{d['detected']} из {d['n']} ({d['det']:.3f})" in prose for d in direction.values())
+    heard = {g["group"]: g for g in COMMITTED["listening"]["groups"]}
+    ours = [g for name, g in heard.items() if name not in ("stitch_missed", "no_switch")]
+    missed = sum(g["n"] for g in ours if g["group"] != "detected")
+    assert f"во всех {sum(g['n'] for g in ours)} клипах выбранной системы, включая {missed} незасчитанных" in prose

@@ -15,3 +15,4 @@ if [[ "${1:-}" != "--quick" ]]; then
 fi
 uv run python -m emoswitch.diagnose --config "$CONFIG"
 uv run python scripts/sync_readme.py --file HW3.md --config "$CONFIG" --check
+uv run python scripts/sync_readme.py --file REPORT.md --config "$CONFIG" --check

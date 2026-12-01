@@ -3,6 +3,7 @@
 ДЗ1 курса «Исследования и разработка в ML», тема №33 из таблицы курса.
 Продолжение, ДЗ2 (два улучшения baseline и абляции): [HW2.md](HW2.md).
 ДЗ3 (анализ ошибок, срезы, устойчивость и ограничения выбранной системы): [HW3.md](HW3.md).
+Итоговый отчёт по трём работам: [REPORT.md](REPORT.md).
 
 Вопрос работы: умеет ли дообученная авторегрессионная TTS-модель сменить эмоцию на границе
 предложений внутри одного высказывания, если попросить её об этом самым простым способом, одной
@@ -1184,6 +1185,7 @@ uv run python -m emoswitch.generate --set heldout --kind inline --seed 42 --dry-
 
 ```text
 ├── README.md, HW2.md, HW3.md, LICENSE   отчёты ДЗ1, ДЗ2 и ДЗ3
+├── REPORT.md                        итоговый отчёт по трём работам
 ├── pyproject.toml, uv.lock, .python-version   зависимости; точные версии в uv.lock
 ├── configs/
 │   ├── baseline.yaml                константы эксперимента и список прогонов
@@ -1219,7 +1221,7 @@ uv run python -m emoswitch.generate --set heldout --kind inline --seed 42 --dry-
 │   ├── import_node_export.py        как выложенные данные получены из прогонов узла
 │   ├── compare_with_reference.py    сверка с измерениями узла
 │   ├── eval_dropped_conditions.py   разведочное измерение отброшенных условий
-│   └── sync_readme.py               копирование таблиц в README, HW2.md и HW3.md
+│   └── sync_readme.py               копирование таблиц в README, HW2.md, HW3.md и REPORT.md
 ├── data/
 │   ├── manifest.jsonl               что оценивать
 │   ├── manifest_inpass.jsonl        то же для однопроходных систем ДЗ2
