@@ -3,6 +3,7 @@
     python scripts/sync_readme.py           # rewrite the marked blocks of README.md
     python scripts/sync_readme.py --check   # exit 1 if a block differs from its source
     python scripts/sync_readme.py --file HW2.md --config configs/inpass.yaml
+    python scripts/sync_readme.py --file REPORT.md --config configs/diagnostics.yaml
 
 A block in the report looks like
 
@@ -11,7 +12,8 @@ A block in the report looks like
     <!-- /table -->
 
 and is replaced by the body of the section "## Main result" of summary.md in the results directory of
-the config (results/baseline/ by default).
+the config (results/baseline/ by default). A reference with a directory, `inpass/experiments.md#Systems`,
+reads the file from that directory of results/ instead, so that one report can copy tables of several runs.
 """
 
 from __future__ import annotations
@@ -22,11 +24,14 @@ import sys
 
 from emoswitch.config import ROOT, load_config
 
-BLOCK = re.compile(r"(<!-- table: (?P<file>[\w.]+)#(?P<title>[^>]+?) -->\n)(?P<body>.*?)(<!-- /table -->)", re.S)
+BLOCK = re.compile(
+    r"(<!-- table: (?P<file>(?:\w+/)?[\w.]+)#(?P<title>[^>]+?) -->\n)(?P<body>.*?)(<!-- /table -->)", re.S
+)
 
 
 def section(results_dir, file: str, title: str) -> str:
-    text = (results_dir / file).read_text(encoding="utf-8")
+    # "inpass/experiments.md" names a sibling results directory; a bare name stays in the one of the config
+    text = (results_dir.parent / file if "/" in file else results_dir / file).read_text(encoding="utf-8")
     parts = re.split(r"^## ", text, flags=re.M)
     for part in parts[1:]:
         head, _, body = part.partition("\n")
